@@ -15,6 +15,7 @@
 1. [Transceiver Module Information](#transceiver-module-information)
 1. [Transceiver Module Reset](#transceiver-module-reset)
 1. [Transceiver Module Power Mode Policy](#transceiver-module-power-mode-policy)
+1. [Transceiver Module Firmware Flashing](#transceiver-module-firmware-flashing)
 1. [Further Resources](#further-resources)
 
 Features by Version
@@ -27,6 +28,7 @@ Features by Version
 | **5.12**       | ethtool lanes support                                       |
 | **5.14**       | Transceiver module EEPROM full read access                  |
 | **5.16**       | Transceiver module reset and power-mode policy              |
+| **6.11**       | Transceiver Module Firmware Flashing                        |
 
 Port Identification
 -------------------
@@ -674,6 +676,57 @@ from low power mode to high power mode takes a few seconds.
 
 See more info in these [commit][14] [messages][15].
 
+Transceiver Module Firmware Flashing
+------------------------------------
+
+CMIS compliant modules such as QSFP-DD might be running a firmware that
+can be updated in a vendor-neutral way by exchanging messages between
+the host and the module as described in section 7.3.1 of [CMIS 5.2][16].
+
+The active and inactive firmware versions can be queried using `ethtool` along
+with other CDB messaging support advertisement information. For example:
+
+```
+# ethtool -m swp23
+...
+        Active firmware version                   : 2.6
+        Inactive firmware version                 : 2.7
+        CDB instances                             : 1
+        CDB background mode                       : Supported
+        CDB EPL pages                             : 0
+        CDB Maximum EPL RW length                 : 128
+        CDB Maximum LPL RW length                 : 128
+        CDB trigger method                        : Single write
+```
+
+Transceiver module firmware flashing can be performed using `ethtool`, where
+the firmware file is a relative path to the `/lib/firmware` directory.
+For example:
+
+```
+# ethtool --flash-module-firmware swp40 file test.bin
+
+Transceiver module firmware flashing started for device swp40
+Transceiver module firmware flashing in progress for device swp40
+Progress: 99%
+Transceiver module firmware flashing completed for device swp40
+```
+
+The kernel will prevent user space from flashing the module in the
+following cases:
+
+* The module does not support firmware flashing.
+
+* The net device associated with the module is administratively up.
+
+* The port where the module is connected was split.
+
+* Flashing is already in progress.
+
+In addition, in order not to interrupt the flashing process, the
+following transceiver module operations are rejected while flashing is
+in progress: EEPROM dump, reset and power mode policy set / get.
+
 Further Resources
 -----------------
 
@@ -703,3 +756,4 @@ Further Resources
 [13]: http://www.qsfp-dd.com/wp-content/uploads/2021/05/CMIS5p0.pdf
 [14]: https://git.kernel.org/pub/scm/linux/kernel/git/netdev/net-next.git/commit/?id=353407d917b2d87cd8104a0453d012439c6ca4be
 [15]: https://git.kernel.org/pub/scm/linux/kernel/git/netdev/net-next.git/commit/?id=0455dc50bccab9286662f847f560cde6a648802d
+[16]: https://www.oiforum.com/wp-content/uploads/OIF-CMIS-05.2.pdf
